@@ -52,7 +52,7 @@ function draw(){if(!Q.length)return;const n=Q.length;
  const q=Q[S.i],a=+q.answer-1,pk=S.pick[S.i];
  let h=`<p class="small">${S.i+1} / ${n}</p><p style="font-weight:500">${esc(q.question)}</p>`+(q.case_text?`<div class="rvb">${q.case_text.split("\n").filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:"")+
  `<div class="paths">${(q.choices||[]).map((o,i)=>`<button data-p="${i}" aria-pressed="${pk===i}" class="${S.seen[S.i]&&i===a?"ok":""}"><small>${C[i]}</small>${esc(o)}</button>`).join("")}</div><button class="reveal" id="rv" ${pk===undefined?"disabled":""}>정답 보기</button>`;
- if(S.seen[S.i])h+=`<p class="verdict">${pk===a?"바르게 골랐습니다.":"바르게 고르지 아니하였습니다."} 정답은 ${C[a]}입니다.</p><div class="rvb">${esc(q.explanation).split("\n").filter(t=>!/^【출처】/.test(t)).map(t=>`<p>${t}</p>`).join("")}</div>`;
+ if(S.seen[S.i])h+=`<p class="verdict">${pk===a?"바르게 골랐습니다.":"바르게 고르지 아니하였습니다."} 정답은 ${C[a]}입니다.</p><div class="rvb">${esc(q.explanation).split("\n").filter(t=>!/^【출처】/.test(t)).map(t=>`<p>${t}</p>`).join("")}</div>`+(S.ed===S.i?`<textarea id="edx" style="width:100%;min-height:340px;font:inherit;font-size:15px;line-height:1.6;padding:10px;box-sizing:border-box;border-radius:10px">${esc(q.explanation)}</textarea><div style="display:flex;gap:8px;margin-top:8px"><button class="pdfb" id="edsave" type="button">저장</button><button class="pdfb" id="edcancel" type="button" style="background:#666">취소</button><span id="edmsg" class="small" style="align-self:center"></span></div>`:`<button class="pdfb" id="edopen" type="button" style="margin-top:10px">해설 수정</button>`);
  $("body").innerHTML=h;$("prev").disabled=S.i===0;$("next").disabled=false}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.p!==undefined){S.pick[S.i]=+b.dataset.p;S.seen[S.i]=0;draw()}
@@ -65,6 +65,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
   $("paper").innerHTML=`<h2>${esc(TITLE)} · 정답과 해설</h2><p class="sub">베리타스 스파르타 합격책임반</p>`+Q.map((q,i)=>`<div class="q"><p class="ans">${i+1}. 정답 ${C5[(+q.answer)-1]||q.answer}</p><div class="ex">`+String(q.explanation||"").split("\n").filter(t=>t&&!/^【출처】/.test(t)).map(t=>`<p>${esc(t)}</p>`).join("")+`</div></div>`).join("");
   const T0=document.title;document.title=TITLE+" 해설";window.print();document.title=T0}
  else if(b.id==="wq"||b.id==="wa"){if(!Q.length)return;mkDoc(b.id==="wa")}
+ else if(b.id==="edopen"){S.ed=S.i;draw()}
+ else if(b.id==="edcancel"){S.ed=undefined;draw()}
+ else if(b.id==="edsave"){const q=Q[S.i],v=$("edx").value;$("edmsg").textContent="저장 중…";SB.from("sp_mcq").update({explanation:v}).eq("qid",q.qid).select("qid").then(r=>{if(r.error||!r.data||!r.data.length){$("edmsg").textContent="저장 실패: "+(r.error?r.error.message:"권한 없음");return}q.explanation=v;S.ed=undefined;draw()})}
  else if(b.id==="prev"){if(S.i>0){S.i--;draw()}}
  else if(b.id==="next"){if(S.i<Q.length){S.i++;draw();window.scrollTo({top:0})}}});
 async function load(){const {data,error}=await SB.from("sp_mcq").select("qid,case_text,question,choices,answer,explanation,sort").in("qid",IDS).order("sort");
