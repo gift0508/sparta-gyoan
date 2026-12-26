@@ -34,7 +34,7 @@ form{display:grid;gap:6px;max-width:360px}input{min-height:44px;font-size:16px;b
 <section class="card" id="login"><p class="small" id="st">강사 로그인 후 문항을 불러옵니다.</p>
 <form id="lf"><label class="small" for="lem">강사 이메일</label><input id="lem" type="email" autocomplete="username"><label class="small" for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password"><button class="cp" type="submit">강사 로그인</button></form>
 <button class="cp" id="lout" hidden style="max-width:360px;width:100%;margin-top:8px">로그아웃</button></section>
-<section class="card" id="qz" hidden><button class="pdfb" id="pdf" type="button">문제 PDF 내려받기</button> <button class="pdfb" id="pdfa" type="button">해설 PDF 내려받기</button><div class="dots" id="dots"></div><div id="body" aria-live="polite"></div><div class="nv"><button id="prev">이전 문항</button><button id="next">다음 문항</button></div></section>
+<section class="card" id="qz" hidden><button class="pdfb" id="pdf" type="button">문제 PDF 내려받기</button> <button class="pdfb" id="pdfa" type="button">해설 PDF 내려받기</button> <button class="pdfb" id="wq" type="button">문제 Word 내려받기</button> <button class="pdfb" id="wa" type="button">해설 Word 내려받기</button><div class="dots" id="dots"></div><div id="body" aria-live="polite"></div><div class="nv"><button id="prev">이전 문항</button><button id="next">다음 문항</button></div></section>
 <div id="paper"></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
@@ -64,6 +64,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(b.id==="pdfa"){if(!Q.length)return;const C5="①②③④⑤";
   $("paper").innerHTML=`<h2>${esc(TITLE)} · 정답과 해설</h2><p class="sub">베리타스 스파르타 합격책임반</p>`+Q.map((q,i)=>`<div class="q"><p class="ans">${i+1}. 정답 ${C5[(+q.answer)-1]||q.answer}</p><div class="ex">`+String(q.explanation||"").split("\n").filter(t=>t&&!/^【출처】/.test(t)).map(t=>`<p>${esc(t)}</p>`).join("")+`</div></div>`).join("");
   const T0=document.title;document.title=TITLE+" 해설";window.print();document.title=T0}
+ else if(b.id==="wq"||b.id==="wa"){if(!Q.length)return;mkDoc(b.id==="wa")}
  else if(b.id==="prev"){if(S.i>0){S.i--;draw()}}
  else if(b.id==="next"){if(S.i<Q.length){S.i++;draw();window.scrollTo({top:0})}}});
 async function load(){const {data,error}=await SB.from("sp_mcq").select("qid,case_text,question,choices,answer,explanation,sort").in("qid",IDS).order("sort");
@@ -78,6 +79,17 @@ async function chk(){if(!SB){$("st").textContent="서버 연결을 불러오지 
 $("lf").addEventListener("submit",async e=>{e.preventDefault();const {error}=await SB.auth.signInWithPassword({email:$("lem").value.trim(),password:$("lpw").value});$("lpw").value="";if(error){$("st").textContent="로그인 실패: "+error.message;return}chk()});
 $("lout").onclick=async()=>{await SB.auth.signOut();Q=[];chk()};
 chk();
+
+let DX=null;function ldDocx(){if(DX)return DX;DX=new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js";sc.onload=()=>ok(window.docx);sc.onerror=()=>{DX=null;no(new Error("docx"))};document.head.appendChild(sc)});return DX}
+async function mkDoc(ans){let D;try{D=await ldDocx()}catch(e){alert("Word 파일 도구를 불러오지 못했습니다. 잠시 후 다시 눌러 주세요.");return}
+ const {Document,Packer,Paragraph,TextRun,AlignmentType,BorderStyle}=D,C5="①②③④⑤",F="맑은 고딕";
+ const P=(t,o={})=>new Paragraph({spacing:{after:o.after??80},indent:o.ind?{left:o.ind}:undefined,alignment:o.al,border:o.box?{top:{style:BorderStyle.SINGLE,size:6,color:"000000",space:4},bottom:{style:BorderStyle.SINGLE,size:6,color:"000000",space:4},left:{style:BorderStyle.SINGLE,size:6,color:"000000",space:4},right:{style:BorderStyle.SINGLE,size:6,color:"000000",space:4}}:undefined,keepNext:o.kn,children:[new TextRun({text:t,bold:!!o.b,size:o.sz||21,font:F})]});
+ const ch=[P(TITLE+(ans?" · 정답과 해설":""),{b:1,sz:30,al:AlignmentType.CENTER,after:60}),P("베리타스 스파르타 합격책임반",{al:AlignmentType.CENTER,sz:20,after:ans?240:60})];
+ if(!ans)ch.push(P("수험번호 ________    성명 ____________",{al:AlignmentType.RIGHT,after:240}));
+ Q.forEach((q,i)=>{if(ans){ch.push(P(`${i+1}. 정답 ${C5[(+q.answer)-1]||q.answer}`,{b:1,kn:1,after:60}));String(q.explanation||"").split("\n").filter(t=>t&&!/^【출처】/.test(t)).forEach(t=>ch.push(P(t,{ind:280,after:40})));ch.push(P("",{after:120}))}
+  else{ch.push(P(`${i+1}. ${q.question}`,{kn:1,after:60}));if(q.case_text)q.case_text.split("\n").filter(Boolean).forEach(t=>ch.push(P(t,{box:1,after:0,kn:1})));(q.choices||[]).forEach((o,j)=>ch.push(P(`${C5[j]} ${o}`,{ind:280,after:40})));ch.push(P("",{after:160}))}});
+ const doc=new Document({styles:{default:{document:{run:{font:F,size:21}}}},sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:907,bottom:907,left:850,right:850}}},children:ch}]});
+ const blob=await Packer.toBlob(doc),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=(TITLE+(ans?" 해설":" 문제")).replace(/[^\p{L}\p{N} ._-]/gu,"").replace(/\s+/g," ").trim()+".docx";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 }
 
 </script>
