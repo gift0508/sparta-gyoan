@@ -52,7 +52,7 @@ function draw(){if(!Q.length)return;const n=Q.length;
  const q=Q[S.i],a=+q.answer-1,pk=S.pick[S.i];
  let h=`<p class="small">${S.i+1} / ${n}</p><p style="font-weight:500">${esc(q.question)}</p>`+(q.case_text?`<div class="rvb">${q.case_text.split("\n").filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:"")+
  `<div class="paths">${(q.choices||[]).map((o,i)=>`<button data-p="${i}" aria-pressed="${pk===i}" class="${S.seen[S.i]&&i===a?"ok":""}"><small>${C[i]}</small>${esc(o)}</button>`).join("")}</div><button class="reveal" id="rv" ${pk===undefined?"disabled":""}>정답 보기</button>`;
- if(S.seen[S.i])h+=`<p class="verdict">${pk===a?"바르게 골랐습니다.":"바르게 고르지 아니하였습니다."} 정답은 ${C[a]}입니다.</p><div class="rvb">${esc(q.explanation).split("\n").map(t=>`<p>${t}</p>`).join("")}</div>`;
+ if(S.seen[S.i])h+=`<p class="verdict">${pk===a?"바르게 골랐습니다.":"바르게 고르지 아니하였습니다."} 정답은 ${C[a]}입니다.</p><div class="rvb">${esc(q.explanation).split("\n").filter(t=>!/^【출처】/.test(t)).map(t=>`<p>${t}</p>`).join("")}</div>`;
  $("body").innerHTML=h;$("prev").disabled=S.i===0;$("next").disabled=false}
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.p!==undefined){S.pick[S.i]=+b.dataset.p;S.seen[S.i]=0;draw()}
