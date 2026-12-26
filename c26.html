@@ -22,7 +22,7 @@ async function open_(){const a=await lvl();if(a.nextLevel==="aal2"&&a.currentLev
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
   document.open();document.write(new TextDecoder().decode(pt));document.close();return true}catch(err){$("st").textContent="불러오기 실패: "+err.message;return true}
  const {data,error}=await SB.from("sp_gyoan_doc").select("html").eq("page",PAGE).maybeSingle();
- if(error||!data){$("st").textContent=error?"불러오기 실패: "+error.message:"";$("st").innerHTML="이 페이지 본문이 아직 올라가지 않았습니다.<br><a href="upload.html" style="color:var(--acc)">→ 본문 올리기 화면으로 가기</a>";return true}
+ if(error||!data){$("st").textContent=error?"불러오기 실패: "+error.message:"";$("st").innerHTML='이 페이지 본문이 아직 올라가지 않았습니다.<br><a href="upload.html" style="color:var(--acc)">→ 본문 올리기 화면으로 가기</a>';return true}
  document.open();document.write(data.html);document.close();return true}
 async function start(){if(!SB){$("st").textContent="서버 연결을 불러오지 못했습니다";return}const {data:{session}}=await SB.auth.getSession();if(session)await open_()}
 $("lf").addEventListener("submit",async e=>{e.preventDefault();const code=$("otp").value.trim();if(!/^\d{6}$/.test(code)){$("st").textContent="인증번호는 숫자 6자리입니다";return}
