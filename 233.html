@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>2기 3회 3강 동적교안</title><style>:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0c3242);--ink:light-dark(#06222e,#e6f4f9);--mut:light-dark(#46616c,#9fbecb);--line:light-dark(#b9dbe6,#1d4a5c);--acc:#ff2e7e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;padding:20px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;width:min(400px,100%)}h1{font-size:22px;margin:0 0 4px}p{margin:0 0 16px;font-size:14px;color:var(--mut)}
+form{display:grid;gap:6px}label{font-size:13px;color:var(--mut);margin-top:6px}input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink)}
+button{margin-top:12px;background:var(--acc);color:#fff;border:0;border-radius:10px;min-height:44px;font:inherit;cursor:pointer}[hidden]{display:none!important}#st{min-height:22px;margin:12px 0 0;color:var(--ink)}</style></head>
+<body><div class="box"><h1>변시 기수별 강의교안</h1><p>선생님 전용 · 교재출간공장</p>
+<form id="lf"><label for="lem">이메일</label><input id="lem" type="email" autocomplete="username"><label for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password"><label for="otp">인증번호(6자리)</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button type="submit">로그인</button></form>
+<p id="st" aria-live="polite"></p></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{const PAGE="233";const $=i=>document.getElementById(i);
+const SB=window.supabase?window.supabase.createClient("https://wxocivwucpmovqdmbxpw.supabase.co","sb_publishable_ftmRCd79ptIpD6v4wgGXFg_T84zX53R"):null;
+async function lvl(){const al=await SB.auth.mfa.getAuthenticatorAssuranceLevel();return al.data||{}}
+async function otp(code){const f=await SB.auth.mfa.listFactors();const t=f.data&&f.data.totp&&f.data.totp.find(x=>x.status==="verified");if(!t)return "등록된 인증 앱을 찾지 못했습니다";const {error}=await SB.auth.mfa.challengeAndVerify({factorId:t.id,code});return error?"인증 실패: "+error.message:""}
+async function open_(){const a=await lvl();if(a.nextLevel==="aal2"&&a.currentLevel!=="aal2")return false;const {data:ok}=await SB.rpc("cc_is_admin");if(!ok){$("st").textContent="강사 권한이 없는 계정입니다";return false}
+ if(window.AFTER)return window.AFTER();
+ $("st").textContent="불러오는 중…";const {data,error}=await SB.from("sp_gyoan_doc").select("html").eq("page",PAGE).maybeSingle();
+ if(error||!data){$("st").textContent=error?"불러오기 실패: "+error.message:"이 페이지 본문이 아직 올라가지 않았습니다(upload.html에서 올리기)";return true}
+ document.open();document.write(data.html);document.close();return true}
+async function start(){if(!SB){$("st").textContent="서버 연결을 불러오지 못했습니다";return}const {data:{session}}=await SB.auth.getSession();if(session)await open_()}
+$("lf").addEventListener("submit",async e=>{e.preventDefault();const code=$("otp").value.trim();if(!/^\d{6}$/.test(code)){$("st").textContent="인증번호는 숫자 6자리입니다";return}
+ $("st").textContent="확인 중…";let {data:{session}}=await SB.auth.getSession();
+ if(!session){const {error}=await SB.auth.signInWithPassword({email:$("lem").value.trim(),password:$("lpw").value});$("lpw").value="";if(error){$("st").textContent="로그인 실패: "+error.message;return}}
+ const a=await lvl();if(a.currentLevel!=="aal2"){const m=await otp(code);$("otp").value="";if(m){$("st").textContent=m;return}}
+ await open_()});
+start();}
+</script></body></html>
