@@ -21,6 +21,11 @@ header a{color:inherit}main{max-width:1000px;margin:0 auto;padding:20px 16px 48p
 .dots{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.dots button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13px}.dots button.cur{border:2px solid var(--acc)}.dots button.y{background:var(--acc2);color:var(--card)}.dots button.n{background:var(--line)}
 form{display:grid;gap:6px;max-width:360px}input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink)}
 .cp{background:var(--acc);color:#fff;border:0;border-radius:10px;min-height:44px}.verdict{font-weight:500;margin:10px 0 4px}
+.pdfb{background:var(--acc);color:#fff;border:0;border-radius:10px;min-height:44px;padding:0 18px;font:inherit;cursor:pointer;margin:0 0 14px}
+#paper{display:none}
+@media print{@page{size:A4;margin:16mm 15mm}body{background:#fff!important;color:#000!important;font-size:11pt;line-height:1.6}header,main>section,.pdfb,.nv,.dots{display:none!important}#paper{display:block!important}
+#paper h2{font-size:15pt;margin:0 0 2mm;text-align:center}#paper .sub{text-align:center;font-size:10pt;margin:0 0 4mm}#paper .who{display:flex;justify-content:flex-end;gap:10mm;font-size:10.5pt;border-bottom:1.5px solid #000;padding-bottom:3mm;margin-bottom:5mm}
+#paper .q{break-inside:avoid;margin:0 0 6mm}#paper .q p{margin:0 0 1.5mm}#paper .box{border:1px solid #000;padding:2mm 3mm;margin:1mm 0 2mm}#paper .ch{margin:0 0 1mm 4mm}#paper .pt{font-weight:700}main{max-width:none;padding:0}}
 </style>
 </head>
 <body>
@@ -29,12 +34,13 @@ form{display:grid;gap:6px;max-width:360px}input{min-height:44px;font-size:16px;b
 <section class="card" id="login"><p class="small" id="st">강사 로그인 후 문항을 불러옵니다.</p>
 <form id="lf"><label class="small" for="lem">강사 이메일</label><input id="lem" type="email" autocomplete="username"><label class="small" for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password"><button class="cp" type="submit">강사 로그인</button></form>
 <button class="cp" id="lout" hidden style="max-width:360px;width:100%;margin-top:8px">로그아웃</button></section>
-<section class="card" id="qz" hidden><div class="dots" id="dots"></div><div id="body" aria-live="polite"></div><div class="nv"><button id="prev">이전 문항</button><button id="next">다음 문항</button></div></section>
+<section class="card" id="qz" hidden><button class="pdfb" id="pdf" type="button">PDF로 내려받기</button><div class="dots" id="dots"></div><div id="body" aria-live="polite"></div><div class="nv"><button id="prev">이전 문항</button><button id="next">다음 문항</button></div></section>
+<div id="paper"></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const IDS=[4618, 4625, 4631, 4641, 4650, 4663, 4670, 4709, 4772, 4786];
+const IDS=[4618, 4625, 4631, 4641, 4650, 4663, 4670, 4709, 4772, 4786];const TITLE="\uc2a4\ud30c\ub974\ud0c0 2\uae30 \ud589\uc815\ubc95 \u00b7 4\ud68c \uc2dc\ud5d8 \u00b7 \uc120\ud0dd\ud615 (10\ubb38\ud56d)";
 const $=i=>document.getElementById(i);
 const esc=t=>String(t??"").replace(/&/g,"&amp;").replace(/</g,"&lt;");
 const SB=window.supabase?window.supabase.createClient("https://wxocivwucpmovqdmbxpw.supabase.co","sb_publishable_ftmRCd79ptIpD6v4wgGXFg_T84zX53R"):null;
@@ -52,6 +58,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(b.dataset.p!==undefined){S.pick[S.i]=+b.dataset.p;S.seen[S.i]=0;draw()}
  else if(b.id==="rv"){S.seen[S.i]=1;draw()}
  else if(b.dataset.j!==undefined){S.i=+b.dataset.j;draw()}
+ else if(b.id==="pdf"){if(!Q.length)return;const C5="①②③④⑤";
+  $("paper").innerHTML=`<h2>${esc(TITLE)}</h2><p class="sub">베리타스 스파르타 합격책임반</p><div class="who"><span>수험번호 ________</span><span>성명 ____________</span></div>`+Q.map((q,i)=>`<div class="q"><p><b>${i+1}.</b> ${esc(q.question)}</p>`+(q.case_text?`<div class="box">${q.case_text.split("\n").filter(Boolean).map(t=>`<p>${esc(t)}</p>`).join("")}</div>`:"")+(q.choices||[]).map((o,j)=>`<p class="ch">${C5[j]} ${esc(o)}</p>`).join("")+`</div>`).join("");
+  window.print()}
  else if(b.id==="prev"){if(S.i>0){S.i--;draw()}}
  else if(b.id==="next"){if(S.i<Q.length){S.i++;draw();window.scrollTo({top:0})}}});
 async function load(){const {data,error}=await SB.from("sp_mcq").select("qid,case_text,question,choices,answer,explanation,sort").in("qid",IDS).order("sort");
