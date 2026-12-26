@@ -28,7 +28,6 @@ form{display:grid;gap:6px;max-width:360px}input{min-height:44px;font-size:16px;b
 <main>
 <section class="card" id="login"><p class="small" id="st">강사 로그인 후 문항을 불러옵니다.</p>
 <form id="lf"><label class="small" for="lem">강사 이메일</label><input id="lem" type="email" autocomplete="username"><label class="small" for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password"><button class="cp" type="submit">강사 로그인</button></form>
-<form id="mf" hidden><label class="small" for="otp">2단계 인증 코드(6자리)</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="cp" type="submit">인증</button></form>
 <button class="cp" id="lout" hidden style="max-width:360px;width:100%;margin-top:8px">로그아웃</button></section>
 <section class="card" id="qz" hidden><div class="dots" id="dots"></div><div id="body" aria-live="polite"></div><div class="nv"><button id="prev">이전 문항</button><button id="next">다음 문항</button></div></section>
 </main>
@@ -55,17 +54,15 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  else if(b.dataset.j!==undefined){S.i=+b.dataset.j;draw()}
  else if(b.id==="prev"){if(S.i>0){S.i--;draw()}}
  else if(b.id==="next"){if(S.i<Q.length){S.i++;draw();window.scrollTo({top:0})}}});
-async function load(){const {data,error}=await SB.from("cc_questions").select("id,case_text,question,choices,answer,explanation,sort").in("id",IDS).order("sort");
+async function load(){const {data,error}=await SB.from("sp_mcq").select("qid,case_text,question,choices,answer,explanation,sort").in("qid",IDS).order("sort");
  if(error||!data||!data.length){$("st").textContent=error?"불러오기 실패: "+error.message:"문항을 불러오지 못했습니다(권한 확인)";return}
  Q=data;$("qz").hidden=false;$("st").textContent="강사 모드 · "+Q.length+"문항";draw()}
 async function chk(){if(!SB){$("st").textContent="서버 연결을 불러오지 못했습니다";return}
  const {data:{session}}=await SB.auth.getSession();let ok=false,needOtp=false;
- if(session){const al=await SB.auth.mfa.getAuthenticatorAssuranceLevel();needOtp=!!(al.data&&al.data.nextLevel==="aal2"&&al.data.currentLevel!=="aal2");if(!needOtp){const {data}=await SB.rpc("cc_is_admin");ok=!!data}}
- $("lf").hidden=!!session;$("mf").hidden=!needOtp;$("lout").hidden=!session;$("qz").hidden=!ok;
+ if(session){if(!needOtp){const {data}=await SB.rpc("sp_is_teacher");ok=!!data}}
+ $("lf").hidden=!!session;$("lout").hidden=!session;$("qz").hidden=!ok;
  if(ok)load();else $("st").textContent=needOtp?"2단계 인증 코드를 넣어 주세요":session?"로그인했지만 강사 권한이 없습니다":"강사 로그인 후 문항을 불러옵니다."}
-$("mf").addEventListener("submit",async e=>{e.preventDefault();const code=$("otp").value.trim();if(!/^\d{6}$/.test(code)){$("st").textContent="코드는 숫자 6자리입니다";return}
- const f=await SB.auth.mfa.listFactors();const t=f.data&&f.data.totp&&f.data.totp.find(x=>x.status==="verified");if(!t){$("st").textContent="등록된 인증 앱을 찾지 못했습니다";return}
- const {error}=await SB.auth.mfa.challengeAndVerify({factorId:t.id,code});$("otp").value="";if(error){$("st").textContent="인증 실패: "+error.message;return}chk()});
+
 $("lf").addEventListener("submit",async e=>{e.preventDefault();const {error}=await SB.auth.signInWithPassword({email:$("lem").value.trim(),password:$("lpw").value});$("lpw").value="";if(error){$("st").textContent="로그인 실패: "+error.message;return}chk()});
 $("lout").onclick=async()=>{await SB.auth.signOut();Q=[];chk()};
 chk();
