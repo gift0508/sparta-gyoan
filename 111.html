@@ -43,13 +43,14 @@ nav .no{font:500 13px "Space Grotesk";color:var(--acc2);flex:none;width:22px}
 nav .nt{flex:1;font-size:15px;line-height:1.4}
 nav .nm{font-size:13px;color:var(--mut);flex:none}
 .small{font-size:13px;color:var(--mut)}
-.adm{margin-top:16px;display:grid;gap:6px}#lf{display:grid;gap:6px}#lf label{margin-top:4px}.adm input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink)}
+.adm{margin-top:16px;display:grid;gap:6px}#lf,#mf{display:grid;gap:6px}#lf label{margin-top:4px}.adm input{min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card);color:var(--ink)}
 .cp{width:100%;margin-top:12px;background:var(--acc);color:#fff;border:0;border-radius:10px;min-height:44px}
 </style>
 <main>
 <nav aria-label="단원"><ol id="units"></ol>
 <div class="adm" id="adm"><p class="small" id="admst">강사 로그인 전: 보기 전용</p>
 <form id="lf"><label class="small" for="lem">강사 이메일</label><input id="lem" type="email" autocomplete="username"><label class="small" for="lpw">비밀번호</label><input id="lpw" type="password" autocomplete="current-password"><button class="cp" type="submit">강사 로그인</button></form>
+<form id="mf" hidden><label class="small" for="otp">2단계 인증 코드(6자리)</label><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"><button class="cp" type="submit">인증</button></form>
 <button class="cp" id="lout" hidden>로그아웃</button></div>
 <button class="cp" id="copy" hidden>내가 쓴 암기법·설명 모아 복사</button>
 <p class="small" id="cpmsg" aria-live="polite"></p>
@@ -347,8 +348,13 @@ $("trs").onclick=()=>{clearInterval(run);run=null;left=3000;fmt();$("tgo").textC
 const TMR={};
 function sv(k){clearTimeout(TMR[k]);TMR[k]=setTimeout(async()=>{if(!SB)return;const {error}=await SB.from("sp_memo").upsert({lecture_id:LEC,mkey:k,value:memo[k]||"",updated_at:new Date().toISOString()});$("admst").textContent=error?"저장 실패: "+error.message:"저장됨 · 강사 모드";},700)}
 async function pull(){if(!SB)return;const {data,error}=await SB.from("sp_memo").select("mkey,value").eq("lecture_id",LEC);if(!error&&data){data.forEach(r=>{memo[r.mkey]=r.value});try{localStorage.setItem(KEY,JSON.stringify(memo))}catch(e){}render()}}
-async function chk(){if(!SB)return;const {data:{session}}=await SB.auth.getSession();let ok=false;if(session){const {data}=await SB.rpc("cc_is_admin");ok=!!data}
- ADMIN=ok;$("lf").hidden=!!session;$("lout").hidden=!session;$("copy").hidden=!ok;$("admst").textContent=ok?"강사 모드: 고친 내용이 바로 저장됩니다":session?"로그인했지만 강사 권한이 없습니다":"강사 로그인 전: 보기 전용";render()}
+async function chk(){if(!SB)return;const {data:{session}}=await SB.auth.getSession();let ok=false,needOtp=false;
+ if(session){const al=await SB.auth.mfa.getAuthenticatorAssuranceLevel();needOtp=!!(al.data&&al.data.nextLevel==="aal2"&&al.data.currentLevel!=="aal2");if(!needOtp){const {data}=await SB.rpc("cc_is_admin");ok=!!data}}
+ ADMIN=ok;$("lf").hidden=!!session;$("mf").hidden=!needOtp;$("lout").hidden=!session;$("copy").hidden=!ok;
+ $("admst").textContent=ok?"강사 모드: 고친 내용이 바로 저장됩니다":needOtp?"2단계 인증 코드를 넣어 주세요":session?"로그인했지만 강사 권한이 없습니다":"강사 로그인 전: 보기 전용";render();if(needOtp)$("otp").focus()}
+document.getElementById("mf").addEventListener("submit",async e=>{e.preventDefault();const code=$("otp").value.trim();if(!/^\d{6}$/.test(code)){$("admst").textContent="코드는 숫자 6자리입니다";return}
+ const f=await SB.auth.mfa.listFactors();const t=f.data&&f.data.totp&&f.data.totp.find(x=>x.status==="verified");if(!t){$("admst").textContent="등록된 인증 앱을 찾지 못했습니다";return}
+ const {error}=await SB.auth.mfa.challengeAndVerify({factorId:t.id,code});$("otp").value="";if(error){$("admst").textContent="인증 실패: "+error.message;return}chk()});
 document.getElementById("lf").addEventListener("submit",async e=>{e.preventDefault();if(!SB){$("admst").textContent="서버 연결을 불러오지 못했습니다";return}const {error}=await SB.auth.signInWithPassword({email:$("lem").value.trim(),password:$("lpw").value});$("lpw").value="";if(error){$("admst").textContent="로그인 실패: "+error.message;return}chk()});
 $("lout").onclick=async()=>{await SB.auth.signOut();chk()};
 if(!SB){$("adm").hidden=true}
