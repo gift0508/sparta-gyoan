@@ -15,7 +15,13 @@ async function lvl(){const al=await SB.auth.mfa.getAuthenticatorAssuranceLevel()
 async function otp(code){const f=await SB.auth.mfa.listFactors();const t=f.data&&f.data.totp&&f.data.totp.find(x=>x.status==="verified");if(!t)return "등록된 인증 앱을 찾지 못했습니다";const {error}=await SB.auth.mfa.challengeAndVerify({factorId:t.id,code});return error?"인증 실패: "+error.message:""}
 async function open_(){const a=await lvl();if(a.nextLevel==="aal2"&&a.currentLevel!=="aal2")return false;const {data:ok}=await SB.rpc("cc_is_admin");if(!ok){$("st").textContent="강사 권한이 없는 계정입니다";return false}
  if(window.AFTER)return window.AFTER();
- $("st").textContent="불러오는 중…";const {data,error}=await SB.from("sp_gyoan_doc").select("html").eq("page",PAGE).maybeSingle();
+ $("st").textContent="불러오는 중…";
+ try{const {data:kr,error:ke}=await SB.from("sp_gyoan_doc").select("html").eq("page","__key").maybeSingle();if(ke||!kr)throw new Error(ke?ke.message:"열쇠를 찾지 못했습니다");
+  const raw=Uint8Array.from(atob(kr.html),c=>c.charCodeAt(0));const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const r=await fetch("enc/"+PAGE+".bin",{cache:"no-cache"});if(!r.ok)throw new Error("본문 파일 없음("+r.status+")");const buf=new Uint8Array(await r.arrayBuffer());
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:buf.slice(0,12)},key,buf.slice(12));
+  document.open();document.write(new TextDecoder().decode(pt));document.close();return true}catch(err){$("st").textContent="불러오기 실패: "+err.message;return true}
+ const {data,error}=await SB.from("sp_gyoan_doc").select("html").eq("page",PAGE).maybeSingle();
  if(error||!data){$("st").textContent=error?"불러오기 실패: "+error.message:"";$("st").innerHTML="이 페이지 본문이 아직 올라가지 않았습니다.<br><a href="upload.html" style="color:var(--acc)">→ 본문 올리기 화면으로 가기</a>";return true}
  document.open();document.write(data.html);document.close();return true}
 async function start(){if(!SB){$("st").textContent="서버 연결을 불러오지 못했습니다";return}const {data:{session}}=await SB.auth.getSession();if(session)await open_()}
